@@ -2452,7 +2452,7 @@ def dias_desde_version_ytdlp():
         return (datetime.now() - datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)))).days
     except Exception:
         return None
-def actualizar_ytdlp_si_esta_vieja(max_dias=14, cada_horas=24):
+def actualizar_ytdlp_si_esta_vieja(max_dias=0, cada_horas=24):
     """Devuelve (dias, resultado) si intentó actualizar ("ok"/"fallo"), o
     None si no hacía falta o ya se intentó hoy."""
     dias = dias_desde_version_ytdlp()
@@ -2469,7 +2469,7 @@ def actualizar_ytdlp_si_esta_vieja(max_dias=14, cada_horas=24):
     try:
         r = subprocess.run(
             [sys.executable, "-m", "pip", "install", "--quiet", "--upgrade",
-             "--retries", "1", "--timeout", "15", "yt-dlp"],
+             "--retries", "1", "--timeout", "15", "yt-dlp", "yt-dlp-ejs"],
             capture_output=True, timeout=180,
             creationflags=0x08000000 if os.name == "nt" else 0)
         return (dias, "ok" if r.returncode == 0 else "fallo")
@@ -4808,6 +4808,7 @@ class DownloaderIA:
             "quiet": True,
             "no_warnings": True,
             "skip_download": True,
+            "remote_components": ["ejs:github"],
             "socket_timeout": 15,
             "extractor_args": {"youtube": {"player_client": ranking_clientes(self.memoria)[:1]}},
             "logger": self._logger_ytdlp,
@@ -5275,6 +5276,9 @@ class DownloaderIA:
             formato = "bestaudio/best" + ("/best" if intento["permisivo"] else "")
             ydl_opts = {
                 "format": formato,
+                # Si el solucionador de JavaScript instalado (yt-dlp-ejs) quedó
+                # desfasado respecto de yt-dlp, baja el correcto desde GitHub.
+                "remote_components": ["ejs:github"],
                 # Máxima calidad: entre los formatos de audio disponibles se
                 # prioriza el de MAYOR bitrate (antes mandaba el códec, y
                 # un opus de ~130 kbps le ganaba a un AAC de 256 kbps).
