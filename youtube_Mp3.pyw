@@ -2479,6 +2479,11 @@ def actualizar_ytdlp_si_esta_vieja(max_dias=0, cada_horas=24):
 # VENTANA DE VERIFICACIÓN DE DEPENDENCIAS
 # (estructura según referencia interna de VentanaVerificacion)
 # =====================================================================
+# Versión visible arriba a la izquierda de la ventana principal: subirla en cada cambio.
+VERSION_APP = "1.2"
+FECHA_VERSION = "18/12/2026"
+
+
 class VentanaVerificacion:
     def __init__(self):
         self.config_data = cargar_config_app()
@@ -3691,7 +3696,7 @@ class DownloaderIA:
         self.root = root
         self.config_app = config_app
         self.memoria = cargar_memoria()
-        self.root.title("🧠 YouTube Mp3 - auto-aprendizaje")
+        self.root.title(f"🧠 YouTube Mp3 - auto-aprendizaje  (V:{VERSION_APP})")
         self.root.geometry("1000x790")
         self.root.minsize(940, 720)
         self.ventana_consola = None
@@ -3823,6 +3828,8 @@ class DownloaderIA:
             for x in range(0, w, 3):
                 header.create_line(x, 0, x, 78, width=3, fill=degradado(paradas_h, x / max(w - 1, 1)))
             header.create_line(0, 77, w, 77, fill=T["acento"], width=2)
+            header.create_text(30, 9, text=f"V:{VERSION_APP}  ·  {FECHA_VERSION}", anchor="w",
+                               fill="#c9bdf5", font=("Segoe UI", 7))
             header.create_text(26, 31, text="🎧  YouTube MP3", anchor="w", fill="white",
                                font=("Segoe UI", 21, "bold"))
             header.create_text(30, 59, anchor="w", fill="#e6defc", font=("Segoe UI", 9),
