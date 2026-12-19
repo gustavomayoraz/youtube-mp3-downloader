@@ -2480,7 +2480,7 @@ def actualizar_ytdlp_si_esta_vieja(max_dias=0, cada_horas=24):
 # (estructura según referencia interna de VentanaVerificacion)
 # =====================================================================
 # Versión visible arriba a la izquierda de la ventana principal: subirla en cada cambio.
-VERSION_APP = "1.2"
+VERSION_APP = "1.3"
 FECHA_VERSION = "18/12/2026"
 
 
@@ -3767,6 +3767,51 @@ class DownloaderIA:
             self.txt_consola.tag_configure(color, foreground=color)
             self._tags_consola_configurados.add(color)
         self.txt_consola.insert("end", linea, color)
+    def _actualizar_manual(self):
+        """Botón "Actualizar": baja la última versión de yt-dlp y de yt-dlp-ejs
+        (el solucionador de JavaScript de YouTube). Hay que reabrir el programa
+        para que use las nuevas."""
+        def _ver(paquete):
+            try:
+                from importlib.metadata import version
+                return version(paquete)
+            except Exception:
+                return "no instalado"
+        if not messagebox.askyesno(
+                "Actualizar",
+                f"Versiones actuales:\n  yt-dlp: {_ver('yt-dlp')}\n  yt-dlp-ejs: {_ver('yt-dlp-ejs')}\n\n"
+                "Se van a buscar las últimas (necesita internet).\n¿Actualizar ahora?"):
+            return
+        try:
+            self.debug("🔄 Actualizando yt-dlp y yt-dlp-ejs (puede tardar un momento)...")
+        except Exception:
+            pass
+        def _trabajo():
+            antes = (_ver("yt-dlp"), _ver("yt-dlp-ejs"))
+            try:
+                r = subprocess.run(
+                    [sys.executable, "-m", "pip", "install", "--quiet", "--upgrade",
+                     "--retries", "2", "--timeout", "20", "yt-dlp", "yt-dlp-ejs"],
+                    capture_output=True, text=True, timeout=300, creationflags=CREATIONFLAGS)
+                ok = r.returncode == 0
+                detalle = (r.stderr or r.stdout or "").strip()[-300:]
+            except Exception as exc:
+                ok, detalle = False, str(exc)
+            despues = (_ver("yt-dlp"), _ver("yt-dlp-ejs"))
+            def _fin():
+                if ok:
+                    cambio = "Se instalaron versiones nuevas." if despues != antes else "Ya tenías las últimas versiones."
+                    messagebox.showinfo(
+                        "Actualizar",
+                        f"{cambio}\n\n  yt-dlp: {antes[0]} → {despues[0]}\n  yt-dlp-ejs: {antes[1]} → {despues[1]}\n\n"
+                        "Cerrá el programa y volvé a abrirlo para que use las nuevas.")
+                else:
+                    messagebox.showwarning("Actualizar", "No se pudo actualizar (¿sin internet?).\n\n" + detalle)
+            try:
+                self.root.after(0, _fin)
+            except Exception:
+                pass
+        threading.Thread(target=_trabajo, daemon=True).start()
     def _abrir_consola(self):
         if self.ventana_consola is not None and self.ventana_consola.winfo_exists():
             self.ventana_consola.lift()
@@ -3841,6 +3886,10 @@ class DownloaderIA:
                         font=("Segoe UI", 9, "bold"), padx=14, pady=6, bg_padre=color_der).pack(side="left")
         BotonRedondeado(iconos, "🖥  Consola", self._abrir_consola, bg="#2b2f75", radio=17,
                         font=("Segoe UI", 9, "bold"), padx=14, pady=6, bg_padre=color_der).pack(side="left", padx=(8, 0))
+        self.btn_actualizar = BotonRedondeado(iconos, "🔄  Actualizar", self._actualizar_manual, bg="#2b2f75",
+                                              radio=17, font=("Segoe UI", 9, "bold"), padx=14, pady=6,
+                                              bg_padre=color_der)
+        self.btn_actualizar.pack(side="left", padx=(8, 0))
         # ---------- BÚSQUEDA ----------
         top = tk.Frame(self.root, bg=T["fondo"])
         top.pack(fill="x", padx=18, pady=(16, 6))
