@@ -2480,7 +2480,7 @@ def actualizar_ytdlp_si_esta_vieja(max_dias=0, cada_horas=24):
 # (estructura según referencia interna de VentanaVerificacion)
 # =====================================================================
 # Versión visible arriba a la izquierda de la ventana principal: subirla en cada cambio.
-VERSION_APP = "1.3"
+VERSION_APP = "1.4"
 FECHA_VERSION = "18/12/2026"
 
 
@@ -4492,15 +4492,16 @@ class DownloaderIA:
         # los mixes/enganchados (un solo video de 20 minutos con muchos temas).
         patron_basura = re.compile(
             r"karaoke|tutorial|reacci|reaction|\bmix\b|megamix|enganchad|album completo|full album|playlist")
-        # Tope de duración propio de "Mejores temas": un tema normal no pasa de
-        # ~8 min. Se puede cambiar con "mejores_temas_dur_max" (minutos) en
-        # config/config_app.json; nunca supera la duración máxima de la pantalla.
-        try:
-            tope_tema = int(float(self.config_app.get("mejores_temas_dur_max", 8)) * 60)
-        except Exception:
-            tope_tema = 8 * 60
-        if dur_max:
-            tope_tema = min(tope_tema, dur_max)
+        # Tope de duración de "Mejores temas": manda la "Duración máx (min)" de
+        # la pantalla (antes quedaba clavado en 8 min aunque se pusiera 50).
+        # Solo si en config/config_app.json existe "mejores_temas_dur_max"
+        # se usa el menor de los dos.
+        tope_tema = dur_max if dur_max else 8 * 60
+        if "mejores_temas_dur_max" in self.config_app:
+            try:
+                tope_tema = min(tope_tema, int(float(self.config_app["mejores_temas_dur_max"]) * 60))
+            except Exception:
+                pass
         mejores = {}
         for c in candidatos.values():
             titulo_norm = _normalizar_para_comparar_nombre(c["title"])
